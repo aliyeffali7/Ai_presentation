@@ -46,16 +46,15 @@
   <section class="card">
     <p class="eyebrow">Əməliyyat</p>
     <h2>Əməliyyatı yoxla</h2>
-    <p class="hint">Test datasından real əməliyyat seçin (model bunları öyrənmə zamanı görməyib) və ya dəyərləri özünüz dəyişin.</p>
+    <p class="hint">Test datasından real əməliyyat seçin (model bunları öyrənmə zamanı görməyib) və ya məbləğ və saatı özünüz yazın.</p>
 
     <div class="samples">
       <a class="btn" href="?sample=normal">Normal nümunə</a>
       <a class="btn" href="?sample=fraud">Saxta nümunə</a>
     </div>
 
-    <form method="post">
+    <form method="post" novalidate>
       {% csrf_token %}
-      {{ form.sample_kind }}
       {{ form.non_field_errors }}
       <div class="main-fields">
         {% for field in main_fields %}
@@ -69,6 +68,7 @@
 
       <details {% if form.errors %}open{% endif %}>
         <summary>PCA xüsusiyyətləri V1–V28 <span>· bank tərəfindən anonimləşdirilib</span></summary>
+        <p class="hint" style="margin:12px 0 0">Bu rəqəmlər test datasındakı real əməliyyatdan götürülüb. Qərara ən çox onlar təsir edir, məbləğ və saat yox.</p>
         <div class="pca-grid">
           {% for field in pca_fields %}
             <div>
@@ -106,7 +106,7 @@
         {% endif %}
       </dl>
     {% else %}
-      <p class="empty">Nümunə seçin və <b>Yoxla</b> düyməsini basın. Model əməliyyatın saxta olma ehtimalını hesablayacaq.</p>
+      <p class="empty">Nümunə seçin və ya məbləğ və saatı yazın, sonra <b>Yoxla</b> düyməsini basın. Model əməliyyatın saxta olma ehtimalını hesablayacaq.</p>
     {% endif %}
   </aside>
 </div>

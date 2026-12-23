@@ -1,15 +1,7 @@
 from django import forms
 
-from .services import SAMPLE_KINDS
-
 
 class TransactionForm(forms.Form):
-    sample_kind = forms.ChoiceField(
-        choices=[("", "")] + [(k, k) for k in SAMPLE_KINDS],
-        required=False,
-        widget=forms.HiddenInput,
-    )
-
     def __init__(self, *args, feature_names: list[str], **kwargs):
         super().__init__(*args, **kwargs)
         self.feature_names = feature_names

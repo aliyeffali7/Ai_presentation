@@ -69,3 +69,11 @@ def random_sample(kind: str, rng: random.Random | None = None) -> dict:
         raise ValueError(f"Naməlum nümunə növü: {kind}")
     candidates = [s for s in _load_samples() if s["kind"] == kind]
     return (rng or random).choice(candidates)
+
+
+def known_kind(features: dict[str, float]) -> str | None:
+    """Real etiketi yalnız dəyərlər nümunə ilə tam eynidirsə qaytarır."""
+    for sample in _load_samples():
+        if sample["features"] == features:
+            return sample["kind"]
+    return None
