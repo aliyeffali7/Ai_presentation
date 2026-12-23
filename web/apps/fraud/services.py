@@ -11,6 +11,8 @@ import pandas as pd
 from django.conf import settings
 
 SAMPLE_KINDS = ("normal", "fraud")
+# Modelin ən çox istifadə etdiyi əlamətlər (feature importance), sonda məbləğ
+KEY_FEATURES = ("V14", "V12", "V4", "V10", "Amount")
 
 
 @dataclass(frozen=True)
@@ -64,16 +66,39 @@ def _load_samples() -> list[dict]:
 
 
 def random_sample(kind: str, rng: random.Random | None = None) -> dict:
-    """Test datasından təsadüfi real əməliyyat qaytarır: {"kind", "features"}."""
+    """Test datasından təsadüfi real əməliyyat: {"id", "kind", "features"}."""
     if kind not in SAMPLE_KINDS:
         raise ValueError(f"Naməlum nümunə növü: {kind}")
-    candidates = [s for s in _load_samples() if s["kind"] == kind]
-    return (rng or random).choice(candidates)
+    ids = [i for i, s in enumerate(_load_samples()) if s["kind"] == kind]
+    return get_sample((rng or random).choice(ids))
 
 
-def known_kind(features: dict[str, float]) -> str | None:
-    """Real etiketi yalnız dəyərlər nümunə ilə tam eynidirsə qaytarır."""
-    for sample in _load_samples():
-        if sample["features"] == features:
-            return sample["kind"]
-    return None
+def get_sample(sample_id: int) -> dict:
+    samples = _load_samples()
+    if not 0 <= sample_id < len(samples):
+        raise ValueError(f"Naməlum nümunə: {sample_id}")
+    return {"id": sample_id, **samples[sample_id]}
+
+
+@lru_cache(maxsize=1)
+def _load_ranges() -> dict[str, list[float]]:
+    path = Path(settings.FRAUD_RANGES_PATH)
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def explain(features: dict[str, float]) -> list[dict]:
+    """Əsas əlamətləri normal əməliyyatların adi aralığı ilə müqayisə edir."""
+    rows = []
+    for name in KEY_FEATURES:
+        low, high = _load_ranges()[name]
+        value = features[name]
+        rows.append(
+            {
+                "name": name,
+                "value": value,
+                "low": low,
+                "high": high,
+                "unusual": not low <= value <= high,
+            }
+        )
+    return rows

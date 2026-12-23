@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "creditcard.csv"
 MODEL_PATH = ROOT / "models" / "fraud_model.joblib"
 OUT_PATH = ROOT / "web" / "apps" / "fraud" / "data" / "samples.json"
+RANGES_PATH = OUT_PATH.with_name("typical_ranges.json")
 PER_KIND = 8
 
 
@@ -28,7 +29,7 @@ def main():
     df = df.drop(columns="Time")
     X, y = df.drop(columns="Class"), df["Class"]
 
-    _, X_tmp, _, y_tmp = train_test_split(
+    X_train, X_tmp, y_train, y_tmp = train_test_split(
         X, y, test_size=0.30, stratify=y, random_state=RANDOM_STATE
     )
     _, X_test, _, y_test = train_test_split(
@@ -55,6 +56,11 @@ def main():
                     "features": {c: round(float(v), 6) for c, v in row.items()},
                 }
             )
+
+    # Normal əməliyyatların 90%-nin düşdüyü aralıq (yalnız train hissəsindən)
+    quantiles = X_train.loc[y_train == 0, columns].quantile([0.05, 0.95])
+    ranges = {c: [round(float(v), 2) for v in quantiles[c]] for c in columns}
+    RANGES_PATH.write_text(json.dumps(ranges, indent=1), encoding="utf-8")
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(samples, indent=1), encoding="utf-8")

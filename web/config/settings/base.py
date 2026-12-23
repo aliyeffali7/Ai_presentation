@@ -45,3 +45,4 @@ STATIC_URL = "static/"
 
 FRAUD_MODEL_PATH = PROJECT_ROOT / "models" / "fraud_model.joblib"
 FRAUD_SAMPLES_PATH = BASE_DIR / "apps" / "fraud" / "data" / "samples.json"
+FRAUD_RANGES_PATH = BASE_DIR / "apps" / "fraud" / "data" / "typical_ranges.json"

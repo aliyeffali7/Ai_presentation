@@ -13,15 +13,21 @@
   .btn-primary { background: var(--ink); color: var(--light); }
   .btn-primary:hover { background: #24345A; }
   .main-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-  label { display: block; font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 6px; }
-  input[type=number] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 15px; background: var(--light); color: var(--ink); }
-  .main-fields input { font-size: 20px; padding: 12px 14px; }
+  .fact { background: var(--light); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .fact span, .pca-grid span { display: block; font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 4px; }
+  .fact b { font-family: 'JetBrains Mono', monospace; font-size: 22px; }
   details { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 24px; }
   summary { cursor: pointer; font-weight: 600; }
   summary span { color: var(--soft); font-weight: 400; }
   .pca-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 16px; }
-  .pca-grid input { font-size: 13px; padding: 7px 8px; }
-  .errorlist { color: var(--accent); font-size: 13px; margin: 4px 0 0; padding: 0; list-style: none; }
+  .pca-grid b { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+  h3 { font-size: 19px; margin: 32px 0 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: left; font-size: 13px; color: var(--soft); }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  .tag { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--ok-soft); color: var(--ok); }
+  .tag.odd { background: var(--accent-soft); color: var(--accent); }
+  .note { color: var(--soft); font-size: 13px; line-height: 1.5; margin: 12px 0 0; }
   .result { position: sticky; top: 24px; }
   .empty { color: var(--soft); line-height: 1.6; }
   .risk { font-family: 'JetBrains Mono', monospace; font-size: 64px; font-weight: 700; line-height: 1; margin: 8px 0 16px; }
@@ -46,42 +52,55 @@
   <section class="card">
     <p class="eyebrow">Əməliyyat</p>
     <h2>Əməliyyatı yoxla</h2>
-    <p class="hint">Test datasından real əməliyyat seçin (model bunları öyrənmə zamanı görməyib) və ya məbləğ və saatı özünüz yazın.</p>
+    <p class="hint">Test datasından real əməliyyat seçin. Model bunları öyrənmə zamanı görməyib.</p>
 
     <div class="samples">
       <a class="btn" href="?sample=normal">Normal nümunə</a>
       <a class="btn" href="?sample=fraud">Saxta nümunə</a>
     </div>
 
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {{ form.non_field_errors }}
+    {% if sample %}
       <div class="main-fields">
-        {% for field in main_fields %}
-          <div>
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {{ field.errors }}
-          </div>
-        {% endfor %}
+        <div class="fact"><span>Məbləğ</span><b>{{ sample.features.Amount|floatformat:2 }} €</b></div>
+        <div class="fact"><span>Günün saatı</span><b>{{ sample.features.Hour|floatformat:0 }}:00</b></div>
       </div>
 
-      <details {% if form.errors %}open{% endif %}>
-        <summary>PCA xüsusiyyətləri V1–V28 <span>· bank tərəfindən anonimləşdirilib</span></summary>
-        <p class="hint" style="margin:12px 0 0">Bu rəqəmlər test datasındakı real əməliyyatdan götürülüb. Qərara ən çox onlar təsir edir, məbləğ və saat yox.</p>
+      <details>
+        <summary>Gizlədilmiş əlamətlər V1–V28 <span>· bank tərəfindən anonimləşdirilib</span></summary>
         <div class="pca-grid">
-          {% for field in pca_fields %}
-            <div>
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-              {{ field.errors }}
-            </div>
+          {% for name, value in sample.features.items %}
+            {% if name != "Amount" and name != "Hour" %}
+              <div><span>{{ name }}</span><b>{{ value|floatformat:2 }}</b></div>
+            {% endif %}
           {% endfor %}
         </div>
       </details>
 
-      <button type="submit" class="btn btn-primary">Yoxla</button>
-    </form>
+      <form method="post" action="{% url 'fraud:index' %}">
+        {% csrf_token %}
+        <input type="hidden" name="sample_id" value="{{ sample.id }}">
+        <button type="submit" class="btn btn-primary">Yoxla</button>
+      </form>
+    {% endif %}
+
+    {% if reasons %}
+      <h3>Niyə belə qərar?</h3>
+      <p class="hint">Modelin ən çox baxdığı dörd əlamət və məbləğ, adi ödənişlərlə müqayisədə.</p>
+      <table>
+        <thead><tr><th>Əlamət</th><th>Bu ödəniş</th><th>Adi ödənişlər</th><th></th></tr></thead>
+        <tbody>
+          {% for r in reasons %}
+            <tr>
+              <td>{% if r.name == "Amount" %}Məbləğ (€){% else %}{{ r.name }}{% endif %}</td>
+              <td class="mono">{{ r.value|floatformat:2 }}</td>
+              <td class="mono">{{ r.low|floatformat:1 }} … {{ r.high|floatformat:1 }}</td>
+              <td>{% if r.unusual %}<span class="tag odd">qeyri-adi</span>{% else %}<span class="tag">adi</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="note">“Adi ödənişlər”: normal əməliyyatların 90%-nin düşdüyü aralıq. Model bütün 30 əlamətə birlikdə baxır.</p>
+    {% endif %}
   </section>
 
   <aside class="card result" aria-live="polite">
@@ -101,12 +120,10 @@
       <dl>
         <dt>Model</dt><dd>{{ prediction.model_name }}</dd>
         <dt>Saxta ehtimalı</dt><dd class="mono">{{ prediction.probability|floatformat:4 }}</dd>
-        {% if sample_kind %}
-          <dt>Real etiket</dt><dd>{% if sample_kind == "fraud" %}saxta{% else %}normal{% endif %} <span style="font-weight:400;color:var(--soft)">(test datasından)</span></dd>
-        {% endif %}
+        <dt>Əslində</dt><dd>{% if sample.kind == "fraud" %}saxta{% else %}normal{% endif %} ödəniş idi</dd>
       </dl>
     {% else %}
-      <p class="empty">Nümunə seçin və ya məbləğ və saatı yazın, sonra <b>Yoxla</b> düyməsini basın. Model əməliyyatın saxta olma ehtimalını hesablayacaq.</p>
+      <p class="empty">Nümunə seçin və <b>Yoxla</b> düyməsini basın. Model əməliyyatın saxta olma ehtimalını hesablayacaq.</p>
     {% endif %}
   </aside>
 </div>
