@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Fraud Detector{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+  <style>
+    :root {
+      --dark: #0F1B2D; --light: #F6F5F1; --ink: #14213D; --soft: #4A5568;
+      --panel: #ECEAE3; --line: #D9D6CE; --accent: #B23A0B; --accent-soft: #FBE9E0;
+      --ok: #1F6F50; --ok-soft: #E1F1E9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--light); color: var(--ink); font-family: 'Inter', Arial, sans-serif; font-size: 16px; }
+    .mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+    header { background: var(--dark); color: var(--light); padding: 20px 40px; display: flex; align-items: baseline; gap: 16px; }
+    header h1 { margin: 0; font-size: 22px; font-weight: 800; }
+    header p { margin: 0; color: #B8C4D6; font-size: 14px; }
+    main { max-width: 1200px; margin: 0 auto; padding: 32px 40px 64px; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <h1>Fraud Detector</h1>
+    <p>Kredit kartı fırıldaqçılığının aşkarlanması · demo</p>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

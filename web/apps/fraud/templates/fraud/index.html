@@ -1,0 +1,113 @@
+{% extends "core/base.html" %}
+
+{% block head %}
+<style>
+  .layout { display: grid; grid-template-columns: 1fr 380px; gap: 32px; align-items: start; }
+  .card { background: #FFFFFF; border: 1px solid var(--line); border-radius: 16px; padding: 28px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h2 { font-size: 24px; margin: 0 0 6px; }
+  .hint { color: var(--soft); margin: 0 0 20px; line-height: 1.5; }
+  .samples { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .btn { display: inline-block; border-radius: 10px; padding: 11px 18px; font-weight: 600; font-size: 15px; text-decoration: none; border: 2px solid var(--ink); color: var(--ink); background: transparent; cursor: pointer; font-family: inherit; }
+  .btn:hover { background: var(--panel); }
+  .btn-primary { background: var(--ink); color: var(--light); }
+  .btn-primary:hover { background: #24345A; }
+  .main-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 6px; }
+  input[type=number] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 15px; background: var(--light); color: var(--ink); }
+  .main-fields input { font-size: 20px; padding: 12px 14px; }
+  details { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 24px; }
+  summary { cursor: pointer; font-weight: 600; }
+  summary span { color: var(--soft); font-weight: 400; }
+  .pca-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 16px; }
+  .pca-grid input { font-size: 13px; padding: 7px 8px; }
+  .errorlist { color: var(--accent); font-size: 13px; margin: 4px 0 0; padding: 0; list-style: none; }
+  .result { position: sticky; top: 24px; }
+  .empty { color: var(--soft); line-height: 1.6; }
+  .risk { font-family: 'JetBrains Mono', monospace; font-size: 64px; font-weight: 700; line-height: 1; margin: 8px 0 16px; }
+  .verdict { display: inline-block; padding: 8px 14px; border-radius: 999px; font-weight: 700; margin-bottom: 20px; }
+  .verdict.fraud { background: var(--accent-soft); color: var(--accent); border: 2px solid var(--accent); }
+  .verdict.normal { background: var(--ok-soft); color: var(--ok); border: 2px solid var(--ok); }
+  .bar { position: relative; height: 12px; background: var(--panel); border-radius: 6px; margin: 4px 0 8px; }
+  .bar .fill { height: 100%; border-radius: 6px; }
+  .bar .fill.fraud { background: var(--accent); }
+  .bar .fill.normal { background: var(--ok); }
+  .bar .mark { position: absolute; top: -5px; width: 2px; height: 22px; background: var(--ink); }
+  .bar-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--soft); margin-bottom: 20px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
+  dt { color: var(--soft); }
+  dd { margin: 0; font-weight: 600; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .pca-grid { grid-template-columns: repeat(4, 1fr); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <section class="card">
+    <p class="eyebrow">Əməliyyat</p>
+    <h2>Əməliyyatı yoxla</h2>
+    <p class="hint">Test datasından real əməliyyat seçin (model bunları öyrənmə zamanı görməyib) və ya dəyərləri özünüz dəyişin.</p>
+
+    <div class="samples">
+      <a class="btn" href="?sample=normal">Normal nümunə</a>
+      <a class="btn" href="?sample=fraud">Saxta nümunə</a>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      {{ form.sample_kind }}
+      {{ form.non_field_errors }}
+      <div class="main-fields">
+        {% for field in main_fields %}
+          <div>
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+      </div>
+
+      <details {% if form.errors %}open{% endif %}>
+        <summary>PCA xüsusiyyətləri V1–V28 <span>· bank tərəfindən anonimləşdirilib</span></summary>
+        <div class="pca-grid">
+          {% for field in pca_fields %}
+            <div>
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+        </div>
+      </details>
+
+      <button type="submit" class="btn btn-primary">Yoxla</button>
+    </form>
+  </section>
+
+  <aside class="card result" aria-live="polite">
+    <p class="eyebrow">Nəticə</p>
+    {% if prediction %}
+      <p class="risk">{{ prediction.risk_percent }}%</p>
+      {% if prediction.is_fraud %}
+        <span class="verdict fraud">Şübhəli: yoxlamaq lazımdır</span>
+      {% else %}
+        <span class="verdict normal">Normal görünür</span>
+      {% endif %}
+      <div class="bar" role="img" aria-label="Saxta olma ehtimalı {{ prediction.risk_percent }}%, qərar həddi {{ prediction.threshold_percent }}%">
+        <div class="fill {% if prediction.is_fraud %}fraud{% else %}normal{% endif %}" style="width: {{ prediction.risk_percent|stringformat:'s' }}%"></div>
+        <div class="mark" style="left: {{ prediction.threshold_percent|stringformat:'s' }}%"></div>
+      </div>
+      <div class="bar-legend"><span>0%</span><span>qərar həddi: {{ prediction.threshold_percent }}%</span><span>100%</span></div>
+      <dl>
+        <dt>Model</dt><dd>{{ prediction.model_name }}</dd>
+        <dt>Saxta ehtimalı</dt><dd class="mono">{{ prediction.probability|floatformat:4 }}</dd>
+        {% if sample_kind %}
+          <dt>Real etiket</dt><dd>{% if sample_kind == "fraud" %}saxta{% else %}normal{% endif %} <span style="font-weight:400;color:var(--soft)">(test datasından)</span></dd>
+        {% endif %}
+      </dl>
+    {% else %}
+      <p class="empty">Nümunə seçin və <b>Yoxla</b> düyməsini basın. Model əməliyyatın saxta olma ehtimalını hesablayacaq.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
